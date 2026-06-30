@@ -1,0 +1,15 @@
+{
+  "name": "Tideline — Rise With Every Goal",
+  "short_name": "Tideline",
+  "description": "Map your one big goal into a living grid and watch the water rise as you complete it, day by day.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a1f",
+  "theme_color": "#070a1f",
+  "icons": [
+    { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any maskable" },
+    { "src": "icon-180.png", "type": "image/png", "sizes": "180x180", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#070a1f" />
+<title>Tideline — Rise With Every Goal</title>
+<meta name="description" content="Tideline — map your one big goal into a living grid and watch the water rise as you complete it, day by day." />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Tideline" />
+<style>
+  :root{
+    --bg0:#070a1f; --bg1:#0f1238; --bg2:#1a1248;
+    --glass:rgba(255,255,255,.05);
+    --glass-2:rgba(255,255,255,.08);
+    --border:rgba(255,255,255,.10);
+    --border-strong:rgba(255,255,255,.18);
+    --text:#eaf0ff; --muted:#9aa3d6; --faint:#646ca3;
+    --accent:#a78bfa; --accent-glow:rgba(167,139,250,.5);
+    --core:#7dd3fc;
+    --shadow:0 10px 40px rgba(0,0,0,.45);
+    --r:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 800px at 15% -10%, #241a5e 0%, transparent 55%),
+      radial-gradient(1000px 700px at 110% 10%, #0e3a5e 0%, transparent 50%),
+      radial-gradient(900px 900px at 50% 120%, #2a1248 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg0), var(--bg1) 60%, var(--bg2));
+    background-attachment:fixed;
+    min-height:100%;
+    overflow-x:hidden;
+  }
+  /* drifting starlight */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1.5px 1.5px at 70% 60%, rgba(255,255,255,.45), transparent),
+      radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 85% 25%, rgba(255,255,255,.4), transparent),
+      radial-gradient(1.5px 1.5px at 55% 15%, rgba(255,255,255,.4), transparent);
+    animation:drift 60s linear infinite;
+  }
+  @keyframes drift{from{transform:translateY(0)}to{transform:translateY(-40px)}}
+
+  .app{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:22px 16px 120px;}
+
+  header.topbar{display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .mark{
+    width:42px;height:42px;border-radius:13px;
+    background:linear-gradient(140deg,#22d3ee,#818cf8 55%,#c084fc);
+    box-shadow:0 0 26px rgba(129,140,248,.55); position:relative; flex:0 0 auto;
+  }
+  .brand .mark::after{content:""; position:absolute; inset:6px; border-radius:8px; border:2px solid rgba(255,255,255,.55);}
+  .brand h1{font-size:19px; margin:0; letter-spacing:.3px; font-weight:650;}
+  .brand p{margin:1px 0 0; font-size:11.5px; color:var(--muted); letter-spacing:.4px;}
+  .spacer{flex:1}
+  .month-pill{
+    display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);
+    background:var(--glass); border:1px solid var(--border); padding:8px 12px; border-radius:999px;
+  }
+  .month-pill b{color:var(--text); font-weight:600;}
+
+  /* nav */
+  nav.tabs{display:flex; gap:6px; background:var(--glass); border:1px solid var(--border);
+    padding:5px; border-radius:14px; margin-bottom:20px; width:fit-content; backdrop-filter:blur(12px);}
+  nav.tabs button{
+    border:0; background:transparent; color:var(--muted); font-size:13.5px; font-weight:550;
+    padding:9px 16px; border-radius:10px; cursor:pointer; transition:.25s; font-family:inherit; letter-spacing:.2px;
+  }
+  nav.tabs button.active{background:linear-gradient(140deg,rgba(129,140,248,.30),rgba(34,211,238,.22)); color:#fff; box-shadow:inset 0 0 0 1px var(--border-strong);}
+
+  /* overview banner */
+  .overview{
+    display:flex; align-items:center; gap:20px; flex-wrap:wrap;
+    background:var(--glass); border:1px solid var(--border); border-radius:var(--r);
+    padding:18px 20px; margin-bottom:22px; backdrop-filter:blur(14px); box-shadow:var(--shadow);
+  }
+  .overview .goal-wrap{flex:1; min-width:220px;}
+  .overview .goal-label{font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:4px;}
+  .overview h2{margin:0; font-size:21px; font-weight:600; line-height:1.25; cursor:pointer;}
+  .overview h2 .edit-hint{font-size:12px; color:var(--faint); font-weight:400;}
+  .overview .stat{text-align:center;}
+  .overview .stat .num{font-size:26px; font-weight:700; background:linear-gradient(120deg,#67e8f9,#a78bfa); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;}
+  .overview .stat .lbl{font-size:11px; color:var(--muted); letter-spacing:.4px;}
+
+  /* hub grid 3x3 */
+  .hub{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
+  }
+  @media(max-width:640px){ .hub{gap:10px;} }
+
+  .cell{
+    position:relative; border-radius:var(--r); overflow:hidden; cursor:pointer;
+    background:var(--glass); border:1px solid var(--border);
+    aspect-ratio:1/1; display:flex; flex-direction:column; justify-content:flex-end;
+    transition:transform .22s ease, box-shadow .22s ease, border-color .22s;
+    backdrop-filter:blur(6px);
+  }
+  .cell:hover{transform:translateY(-3px); border-color:var(--border-strong); box-shadow:0 14px 34px rgba(0,0,0,.4);}
+  .cell.core{background:rgba(125,211,252,.06);}
+  .cell.empty{border-style:dashed; opacity:.85;}
+
+  /* water */
+  .water{position:absolute; left:0; right:0; bottom:0; height:0%;
+    background:linear-gradient(180deg, var(--w-top,#38bdf8), var(--w-bot,#0ea5e9));
+    transition:height 1.1s cubic-bezier(.22,1,.36,1); opacity:.9;}
+  .water::before,.water::after{
+    content:""; position:absolute; left:0; bottom:100%; width:200%; height:14px;
+    background:var(--w-top,#38bdf8);
+    -webkit-mask:var(--wave) repeat-x left bottom/50% 100%;
+            mask:var(--wave) repeat-x left bottom/50% 100%;
+    will-change:transform;
+  }
+  .water::before{opacity:.95; animation:flow 6s linear infinite;}
+  .water::after{opacity:.4; height:19px; animation:flow 9.5s linear infinite reverse;}
+  @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .cell.full .water{filter:saturate(1.15) brightness(1.05);}
+  .cell.full{box-shadow:0 0 0 1px var(--w-top,#38bdf8), 0 0 34px -4px var(--w-top,#38bdf8);}
+
+  .cell .content{position:relative; z-index:2; padding:13px 14px;}
+  .cell .title{font-size:14.5px; font-weight:600; line-height:1.22; margin-bottom:3px; text-shadow:0 1px 8px rgba(0,0,0,.5);}
+  .cell .sub{font-size:11.5px; color:var(--muted); text-shadow:0 1px 6px rgba(0,0,0,.6);}
+  .cell.core .title{font-size:15.5px;}
+  .cell .pts{position:absolute; top:11px; right:13px; z-index:2; font-size:11.5px; font-weight:650;
+    background:rgba(0,0,0,.32); padding:4px 9px; border-radius:999px; letter-spacing:.3px; backdrop-filter:blur(4px);}
+  .cell .ring{position:absolute; top:11px; left:13px; z-index:2; font-size:18px; line-height:1;}
+
+  /* breadcrumb */
+  .crumb{display:flex; align-items:center; gap:9px; margin-bottom:16px; font-size:13.5px; color:var(--muted);}
+  .crumb button{background:var(--glass); border:1px solid var(--border); color:var(--text); border-radius:10px;
+    padding:7px 13px; cursor:pointer; font-size:13px; font-family:inherit; display:flex; align-items:center; gap:6px;}
+  .crumb button:hover{border-color:var(--border-strong);}
+  .crumb .dot{color:var(--faint);}
+  .crumb .now{color:var(--text); font-weight:600;}
+
+  /* action card (drill view) */
+  .actions-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:13px;}
+  @media(max-width:860px){ .actions-grid{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:430px){ .actions-grid{grid-template-columns:repeat(2,1fr); gap:9px;} }
+  .acard{position:relative; border-radius:16px; overflow:hidden; background:var(--glass); border:1px solid var(--border);
+    min-height:150px; display:flex; flex-direction:column; justify-content:flex-end; backdrop-filter:blur(6px);}
+  .acard .content{position:relative; z-index:2; padding:13px;}
+  .acard .title{font-size:13.5px; font-weight:600; line-height:1.25; text-shadow:0 1px 8px rgba(0,0,0,.55); min-height:34px;}
+  .acard .meta{font-size:11px; color:var(--muted); margin-top:5px; text-shadow:0 1px 6px rgba(0,0,0,.6);}
+  .acard .topbtns{position:absolute; top:9px; right:9px; left:9px; z-index:3; display:flex; justify-content:space-between;}
+  .acard .pts{font-size:11px; font-weight:650; background:rgba(0,0,0,.34); padding:4px 8px; border-radius:999px;}
+  .acard .pencil{width:26px;height:26px;border-radius:8px;border:1px solid var(--border); background:rgba(0,0,0,.32);
+    color:var(--muted); cursor:pointer; font-size:12px; display:grid; place-items:center;}
+  .acard .pencil:hover{color:#fff; border-color:var(--border-strong);}
+  .acard .addrow{position:relative; z-index:3; display:flex; gap:7px; padding:0 13px 13px;}
+  .btn-pt{flex:1; border:0; border-radius:11px; padding:11px; cursor:pointer; font-family:inherit; font-weight:700; font-size:15px;
+    background:linear-gradient(135deg,#22d3ee,#6366f1); color:#fff; box-shadow:0 6px 18px -6px rgba(99,102,241,.8); transition:.15s;}
+  .btn-pt:active{transform:scale(.94);}
+  .btn-minus{width:44px; border:1px solid var(--border); border-radius:11px; background:var(--glass-2); color:var(--muted);
+    cursor:pointer; font-size:17px; font-family:inherit;}
+  .btn-minus:hover{color:#fff;}
+  .acard.empty .title{color:var(--muted); font-style:italic; font-weight:500;}
+  .acard.empty{border-style:dashed;}
+
+  .ripple{position:absolute; border-radius:50%; background:rgba(255,255,255,.6); transform:scale(0); animation:rip .6s ease-out; pointer-events:none; z-index:4;}
+  @keyframes rip{to{transform:scale(4); opacity:0;}}
+
+  /* full mandala */
+  .mandala-wrap{overflow:auto; padding-bottom:8px;}
+  .mandala{display:grid; grid-template-columns:repeat(9,1fr); gap:4px; min-width:620px;}
+  .mcell{aspect-ratio:1/1; border-radius:8px; position:relative; overflow:hidden; background:var(--glass);
+    border:1px solid var(--border); display:flex; align-items:center; justify-content:center; text-align:center; cursor:pointer;}
+  .mcell .mwater{position:absolute; left:0;right:0;bottom:0; height:0%; opacity:.85;
+    background:linear-gradient(180deg,var(--w-top,#38bdf8),var(--w-bot,#0ea5e9)); transition:height .9s cubic-bezier(.22,1,.36,1);}
+  .mcell span{position:relative; z-index:2; font-size:8.5px; line-height:1.1; padding:3px; font-weight:550; text-shadow:0 1px 4px rgba(0,0,0,.6);}
+  .mcell.center-goal{background:rgba(125,211,252,.10); border-color:rgba(125,211,252,.4);}
+  .mcell.pillar-center{border-color:var(--border-strong);}
+  .mcell.pillar-center span{font-weight:700; font-size:9px;}
+  .mandala-hint{font-size:12px; color:var(--faint); margin:10px 2px 0;}
+
+  /* history */
+  .hist-list{display:flex; flex-direction:column; gap:12px;}
+  .hist-card{background:var(--glass); border:1px solid var(--border); border-radius:16px; padding:16px 18px; display:flex; align-items:center; gap:18px;}
+  .hist-card .hm{font-size:15px; font-weight:600; min-width:120px;}
+  .hist-bar{flex:1; height:12px; border-radius:999px; background:rgba(255,255,255,.07); overflow:hidden;}
+  .hist-bar i{display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#22d3ee,#a78bfa);}
+  .hist-card .hp{font-size:14px; font-weight:700; min-width:54px; text-align:right;}
+  .empty-note{color:var(--muted); font-size:14px; text-align:center; padding:50px 20px; line-height:1.6;}
+
+  /* modal */
+  .scrim{position:fixed; inset:0; background:rgba(5,7,20,.6); backdrop-filter:blur(7px); z-index:50;
+    display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition:.25s;}
+  .scrim.open{opacity:1; pointer-events:auto;}
+  @media(min-width:640px){ .scrim{align-items:center;} }
+  .modal{width:100%; max-width:520px; background:linear-gradient(180deg,#141a3e,#0e1330); border:1px solid var(--border-strong);
+    border-radius:22px 22px 0 0; padding:22px 22px 26px; box-shadow:0 -20px 60px rgba(0,0,0,.5); transform:translateY(30px); transition:.3s;
+    max-height:90vh; overflow:auto;}
+  @media(min-width:640px){ .modal{border-radius:22px;} }
+  .scrim.open .modal{transform:translateY(0);}
+  .modal h3{margin:0 0 4px; font-size:18px;}
+  .modal .mhint{font-size:12.5px; color:var(--muted); margin-bottom:18px;}
+  .field{margin-bottom:15px;}
+  .field label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; letter-spacing:.3px; text-transform:uppercase;}
+  .field input,.field textarea{width:100%; background:rgba(0,0,0,.28); border:1px solid var(--border); border-radius:12px;
+    color:var(--text); padding:12px 14px; font-size:15px; font-family:inherit; resize:vertical;}
+  .field input:focus,.field textarea:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow);}
+  .field textarea{min-height:84px;}
+  .swatches{display:flex; gap:9px; flex-wrap:wrap; align-items:center;}
+  .swatches .sw{width:30px;height:30px;border-radius:9px;cursor:pointer;border:2px solid transparent;}
+  .swatches .sw.sel{border-color:#fff; box-shadow:0 0 0 2px rgba(0,0,0,.4);}
+  .sw-custom{display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); cursor:pointer;}
+  input[type=color]{width:34px;height:30px;border:1px solid var(--border-strong); border-radius:9px; background:transparent; cursor:pointer; padding:2px;}
+  .imgrow{display:flex; gap:12px; align-items:center;}
+  .imgprev{width:84px;height:84px;border-radius:12px;border:1px solid var(--border);
+    background:rgba(0,0,0,.3) center/cover no-repeat; display:grid; place-items:center; font-size:10px; color:var(--faint); flex:0 0 auto; text-align:center;}
+  .imgbtns{display:flex; flex-direction:column; gap:8px;}
+  .imbtn{background:var(--glass-2); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:8px 14px; cursor:pointer; font-size:13px; font-family:inherit;}
+  .imbtn:hover{border-color:var(--border-strong);}
+  .modal-actions{display:flex; gap:10px; margin-top:8px;}
+  .modal-actions button{flex:1; padding:13px; border-radius:13px; font-size:15px; font-weight:650; font-family:inherit; cursor:pointer; border:0;}
+  .btn-save{background:linear-gradient(135deg,#22d3ee,#6366f1); color:#fff;}
+  .btn-cancel{background:var(--glass-2); color:var(--muted); border:1px solid var(--border)!important;}
+  .goal-quick{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}
+  .goal-quick button{background:var(--glass-2); border:1px solid var(--border); color:var(--muted); border-radius:9px; padding:7px 12px; cursor:pointer; font-size:13px; font-family:inherit;}
+  .goal-quick button:hover{color:#fff;}
+
+  /* footer tools */
+  .tools{display:flex; gap:10px; flex-wrap:wrap; margin-top:30px; padding-top:20px; border-top:1px solid var(--border);}
+  .tools button{background:var(--glass); border:1px solid var(--border); color:var(--muted); border-radius:11px; padding:10px 15px;
+    cursor:pointer; font-size:13px; font-family:inherit;}
+  .tools button:hover{color:#fff; border-color:var(--border-strong);}
+  .tools .danger:hover{color:#fda4af; border-color:rgba(253,164,175,.4);}
+  .phase2{margin-left:auto; font-size:11.5px; color:var(--faint); align-self:center;}
+
+  .toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); z-index:80;
+    background:#141a3e; border:1px solid var(--border-strong); padding:12px 20px; border-radius:13px; font-size:13.5px;
+    opacity:0; transition:.3s; box-shadow:var(--shadow); pointer-events:none;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .view{display:none;}
+  .view.active{display:block; animation:fade .4s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);}to{opacity:1; transform:none;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <h1>Tideline</h1>
+        <p>RISE WITH EVERY GOAL</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="month-pill">📅 Tracking month: <b id="monthLabel">—</b></div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="dash" class="active">Dashboard</button>
+    <button data-tab="mandala">Full Chart</button>
+    <button data-tab="history">History</button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dash">
+    <div class="overview">
+      <div class="goal-wrap">
+        <div class="goal-label">Core Goal</div>
+        <h2 id="coreGoalText" onclick="openCore()">Set your core goal <span class="edit-hint">✎</span></h2>
+      </div>
+      <div class="stat"><div class="num" id="ovPct">0%</div><div class="lbl">Overall flow</div></div>
+      <div class="stat"><div class="num" id="ovPts">0</div><div class="lbl">Points this month</div></div>
+    </div>
+
+    <!-- hub or drill rendered here -->
+    <div id="dashBody"></div>
+
+    <div class="tools">
+      <button onclick="newMonth()">🌙 Start new month</button>
+      <button onclick="exportData()">⬇️ Export backup</button>
+      <button onclick="document.getElementById('importFile').click()">⬆️ Import</button>
+      <button onclick="loadExample()">✨ Load example chart</button>
+      <button class="danger" onclick="resetAll()">Reset everything</button>
+      <span class="phase2">Phase 2 (accounts + friends) coming next</span>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+    </div>
+  </section>
+
+  <!-- FULL MANDALA -->
+  <section class="view" id="view-mandala">
+    <div class="mandala-wrap">
+      <div class="mandala" id="mandalaGrid"></div>
+    </div>
+    <p class="mandala-hint">The full 9×9 grid. The center block = your core goal ringed by the 8 pillars; each outer block = a pillar ringed by its 8 actions. Tap any cell to jump to it. Water shows live progress.</p>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="view-history">
+    <div id="histBody"></div>
+  </section>
+</div>
+
+<!-- MODAL -->
+<div class="scrim" id="scrim">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA MODEL ============ */
+const COLORS = [
+  {top:'#2dd4bf',bot:'#0d9488'}, {top:'#38bdf8',bot:'#0284c7'},
+  {top:'#818cf8',bot:'#4f46e5'}, {top:'#a78bfa',bot:'#7c3aed'},
+  {top:'#e879f9',bot:'#c026d3'}, {top:'#fb7185',bot:'#e11d48'},
+  {top:'#fbbf24',bot:'#d97706'}, {top:'#34d399',bot:'#059669'},
+];
+const DEFAULT_PILLAR_NAMES = ['Pillar 1','Pillar 2','Pillar 3','Pillar 4','Pillar 5','Pillar 6','Pillar 7','Pillar 8'];
+const STORE_KEY = 'haradaFlow.v1';
+
+function currentMonthKey(){
+  // not using Date.now? We need the real month — use Date for display only.
+  const d = new Date();
+  return d.toLocaleString('default',{month:'long', year:'numeric'});
+}
+
+function blankChart(){
+  return {
+    coreGoal:'', coreDesc:'', coreImg:'',
+    month: currentMonthKey(),
+    pillars: DEFAULT_PILLAR_NAMES.map((name,i)=>({
+      name:'', desc:'', color:i, img:'',
+      actions: Array.from({length:8},()=>({title:'', desc:'', goal:10, points:0, color:null, img:''}))
+    })),
+    archive: []  // [{month, pct, points}]
+  };
+}
+
+let state = load();
+let drill = null; // pillar index when drilled in
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && s.pillars) return s; }
+  }catch(e){}
+  return blankChart();
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ toast('⚠️ Couldn’t save — vision images may be too large. Try fewer/smaller photos or export a backup.'); } }
+
+/* ============ COMPUTE ============ */
+function pillarGoal(p){ return p.actions.reduce((s,a)=>s+(+a.goal||0),0); }
+function pillarPoints(p){ return p.actions.reduce((s,a)=>s+(+a.points||0),0); }
+function pillarFill(p){ const g=pillarGoal(p); return g? Math.min(1, pillarPoints(p)/g):0; }
+function coreGoalTotal(){ return state.pillars.reduce((s,p)=>s+pillarGoal(p),0); }
+function corePointsTotal(){ return state.pillars.reduce((s,p)=>s+pillarPoints(p),0); }
+function coreFill(){ const g=coreGoalTotal(); return g? Math.min(1,corePointsTotal()/g):0; }
+
+/* ============ RENDER ============ */
+function render(){
+  document.getElementById('monthLabel').textContent = state.month;
+  document.querySelector('.overview').style.cssText = state.coreImg
+    ? `background-image:linear-gradient(rgba(10,14,39,.74),rgba(10,14,39,.84)),url(${state.coreImg});background-size:cover;background-position:center;`
+    : '';
+  // overview
+  const cg = document.getElementById('coreGoalText');
+  cg.innerHTML = state.coreGoal ? state.coreGoal+' <span class="edit-hint">✎</span>' : 'Set your core goal <span class="edit-hint">✎</span>';
+  document.getElementById('ovPct').textContent = Math.round(coreFill()*100)+'%';
+  document.getElementById('ovPts').textContent = corePointsTotal();
+  if(drill===null) renderHub(); else renderDrill(drill);
+  renderMandala();
+  renderHistory();
+  save();
+}
+
+function colorPair(c){
+  if(typeof c==='string' && c[0]==='#') return {top:c, bot:darken(c,.58)};
+  const i = (typeof c==='number') ? ((c%8)+8)%8 : 0;
+  return COLORS[i];
+}
+function darken(hex,f){
+  hex=hex.replace('#',''); if(hex.length===3) hex=hex.split('').map(x=>x+x).join('');
+  const n=parseInt(hex,16);
+  const r=Math.round(((n>>16)&255)*f), g=Math.round(((n>>8)&255)*f), b=Math.round((n&255)*f);
+  return `rgb(${r},${g},${b})`;
+}
+function fillStyle(c){ const p=colorPair(c); return `--w-top:${p.top};--w-bot:${p.bot};`; }
+function actionColor(p,a){ return (a.color!=null) ? a.color : p.color; }
+function imgBg(src){ return src ? `background-image:linear-gradient(rgba(7,10,31,.28),rgba(7,10,31,.62)),url(${src});background-size:cover;background-position:center;` : ''; }
+
+function renderHub(){
+  const body = document.getElementById('dashBody');
+  let html = '<div class="hub">';
+  // arrange: top row pillars 0,1,2 / middle 7,CORE,3 / bottom 6,5,4
+  const order = [0,1,2,7,'core',3,6,5,4];
+  order.forEach(slot=>{
+    if(slot==='core'){
+      const f = coreFill();
+      html += `<div class="cell core ${f>=1?'full':''}" style="--w-top:#7dd3fc;--w-bot:#3b82f6;${imgBg(state.coreImg)}" onclick="openCore()">
+        <div class="water" style="height:${f*100}%"></div>
+        <div class="ring">🎯</div>
+        <div class="pts">${corePointsTotal()}/${coreGoalTotal()||'—'}</div>
+        <div class="content"><div class="title">${esc(state.coreGoal)||'Core Goal'}</div><div class="sub">Your one big aim · tap to edit</div></div>
+      </div>`;
+    } else {
+      const p = state.pillars[slot]; const f = pillarFill(p);
+      const empty = !p.name && pillarPoints(p)===0 && !p.img;
+      html += `<div class="cell ${empty?'empty':''} ${f>=1?'full':''}" style="${fillStyle(p.color)}${imgBg(p.img)}" onclick="enterPillar(${slot})">
+        <div class="water" style="height:${f*100}%"></div>
+        <div class="pts">${pillarPoints(p)}/${pillarGoal(p)}</div>
+        <div class="content"><div class="title">${esc(p.name)||'Pillar '+(slot+1)}</div>
+          <div class="sub">${Math.round(f*100)}% · 8 actions →</div></div>
+      </div>`;
+    }
+  });
+  html += '</div>';
+  body.innerHTML = html;
+}
+
+function renderDrill(pi){
+  const p = state.pillars[pi];
+  const body = document.getElementById('dashBody');
+  let html = `<div class="crumb">
+    <button onclick="exitPillar()">← All pillars</button>
+    <span class="dot">/</span><span class="now" onclick="openPillar(${pi})" style="cursor:pointer">${esc(p.name)||'Pillar '+(pi+1)} ✎</span>
+    <span class="dot">·</span><span>${pillarPoints(p)}/${pillarGoal(p)} pts · ${Math.round(pillarFill(p)*100)}% full</span>
+  </div>`;
+  html += '<div class="actions-grid">';
+  p.actions.forEach((a,ai)=>{
+    const f = (+a.goal>0)? Math.min(1,a.points/a.goal):0;
+    const empty = !a.title && !a.img;
+    html += `<div class="acard ${empty?'empty':''} ${f>=1?'full':''}" style="${fillStyle(actionColor(p,a))}${imgBg(a.img)}">
+      <div class="water" style="height:${f*100}%"></div>
+      <div class="topbtns">
+        <span class="pts">${a.points}/${a.goal||'—'}</span>
+        <button class="pencil" onclick="openAction(${pi},${ai})">✎</button>
+      </div>
+      <div class="content"><div class="title">${esc(a.title)||'Tap ✎ to name this action'}</div>
+        <div class="meta">${f>=1?'✓ Goal reached':Math.round(f*100)+'% complete'}</div></div>
+      <div class="addrow">
+        <button class="btn-minus" onclick="addPoint(${pi},${ai},-1,event)">−</button>
+        <button class="btn-pt" onclick="addPoint(${pi},${ai},1,event)">+ Add point</button>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  body.innerHTML = html;
+}
+
+/* authentic 9x9 */
+function renderMandala(){
+  const grid = document.getElementById('mandalaGrid');
+  // block layout: 3x3 of blocks. center block(1,1)=core. outer blocks map to pillars by position.
+  // pillar position map (block row,col)->pillar index, matching hub order
+  const blockToPillar = {
+    '0,0':0,'0,1':1,'0,2':2,
+    '1,0':7,           '1,2':3,
+    '2,0':6,'2,1':5,'2,2':4
+  };
+  let cells = new Array(81);
+  for(let R=0;R<9;R++){ for(let C=0;C<9;C++){
+    const bR=Math.floor(R/3), bC=Math.floor(C/3);
+    const inR=R%3, inC=C%3, pos=inR*3+inC;
+    const idx=R*9+C;
+    if(bR===1&&bC===1){
+      // center block: core at pos4, pillar names around
+      if(pos===4){
+        const f=coreFill();
+        cells[idx]=`<div class="mcell center-goal" style="--w-top:#7dd3fc;--w-bot:#3b82f6" onclick="goCore()"><div class="mwater" style="height:${f*100}%"></div><span>🎯 ${esc(short(state.coreGoal,18))||'Core'}</span></div>`;
+      } else {
+        const ord=[0,1,2,7,null,3,6,5,4]; const pidx=ord[pos];
+        const p=state.pillars[pidx]; const f=pillarFill(p);
+        cells[idx]=`<div class="mcell pillar-center" style="${fillStyle(p.color)}" onclick="goPillar(${pidx})"><div class="mwater" style="height:${f*100}%"></div><span>${esc(short(p.name,16))||'P'+(pidx+1)}</span></div>`;
+      }
+    } else {
+      const pidx=blockToPillar[bR+','+bC];
+      const p=state.pillars[pidx];
+      if(pos===4){
+        const f=pillarFill(p);
+        cells[idx]=`<div class="mcell pillar-center" style="${fillStyle(p.color)}" onclick="goPillar(${pidx})"><div class="mwater" style="height:${f*100}%"></div><span>${esc(short(p.name,16))||'P'+(pidx+1)}</span></div>`;
+      } else {
+        const map=[0,1,2,3,null,4,5,6,7]; const ai=map[pos];
+        const a=p.actions[ai]; const f=(+a.goal>0)?Math.min(1,a.points/a.goal):0;
+        cells[idx]=`<div class="mcell" style="${fillStyle(actionColor(p,a))}" onclick="goPillar(${pidx})"><div class="mwater" style="height:${f*100}%"></div><span>${esc(short(a.title,20))||'·'}</span></div>`;
+      }
+    }
+  }}
+  grid.innerHTML = cells.join('');
+}
+
+function renderHistory(){
+  const body = document.getElementById('histBody');
+  if(!state.archive.length){
+    body.innerHTML = '<div class="empty-note">No months archived yet.<br>When a month ends, tap <b>“Start new month”</b> on the dashboard — your tanks reset and the month is saved here so you can watch your growth over time.</div>';
+    return;
+  }
+  let html='<div class="hist-list">';
+  // include current live month at top
+  html += histRow(state.month+' (in progress)', Math.round(coreFill()*100), corePointsTotal(), true);
+  state.archive.slice().reverse().forEach(m=>{ html+=histRow(m.month, m.pct, m.points,false); });
+  html+='</div>';
+  body.innerHTML=html;
+}
+function histRow(month,pct,points,live){
+  return `<div class="hist-card" style="${live?'border-color:var(--border-strong)':''}">
+    <div class="hm">${month}</div>
+    <div class="hist-bar"><i style="width:${pct}%"></i></div>
+    <div class="hp">${pct}%</div>
+    <div class="hp" style="color:var(--muted);min-width:70px">${points} pts</div>
+  </div>`;
+}
+
+/* ============ INTERACTIONS ============ */
+function enterPillar(i){ drill=i; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function exitPillar(){ drill=null; render(); }
+
+function addPoint(pi,ai,delta,ev){
+  const p = state.pillars[pi];
+  const a = p.actions[ai];
+  const wasFull = pillarFill(p) >= 1;
+  a.points = Math.max(0, (+a.points||0)+delta);
+  if(ev && delta>0){ // ripple on the card
+    const card = ev.target.closest('.acard');
+    if(card){
+      const r=document.createElement('div'); r.className='ripple';
+      const rect=card.getBoundingClientRect();
+      const x=ev.clientX-rect.left, y=ev.clientY-rect.top;
+      r.style.left=(x-10)+'px'; r.style.top=(y-10)+'px'; r.style.width='20px'; r.style.height='20px';
+      card.appendChild(r); setTimeout(()=>r.remove(),600);
+    }
+  }
+  render();
+  // celebration hook — future "Alesso – Calling" moment fires here on the transition to full
+  if(delta>0 && !wasFull && pillarFill(p)>=1) toast('🌊 '+(p.name||'Pillar')+' filled — beautiful flow.');
+}
+
+/* navigate from mandala */
+function goCore(){ switchTab('dash'); drill=null; render(); openCore(); }
+function goPillar(i){ switchTab('dash'); enterPillar(i); }
+
+/* ============ MODALS ============ */
+const scrim=document.getElementById('scrim'), modal=document.getElementById('modal');
+function closeModal(){ scrim.classList.remove('open'); }
+scrim.addEventListener('click',e=>{ if(e.target===scrim) closeModal(); });
+
+function openCore(){
+  _img = state.coreImg || null;
+  modal.innerHTML = `
+    <h3>Core Goal 🎯</h3>
+    <div class="mhint">The single aim at the heart of your mandala — like Ohtani's “Be the #1 draft pick of 8 teams.”</div>
+    <div class="field"><label>Your core goal</label><input id="f_goal" value="${attr(state.coreGoal)}" placeholder="e.g. Become the person I'm capable of being"></div>
+    <div class="field"><label>Why it matters / vision</label><textarea id="f_desc" placeholder="Describe what reaching this looks and feels like...">${esc(state.coreDesc)}</textarea></div>
+    ${imageField(state.coreImg)}
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveCore()">Save</button>
+    </div>`;
+  scrim.classList.add('open'); setTimeout(()=>document.getElementById('f_goal').focus(),200);
+}
+function saveCore(){ state.coreGoal=val('f_goal'); state.coreDesc=val('f_desc'); state.coreImg=_img||''; closeModal(); render(); }
+
+function openPillar(i){
+  const p=state.pillars[i];
+  _pickColor=null; _img = p.img || null;
+  const sel = (typeof p.color==='number') ? p.color : -1;
+  let sw=COLORS.map((c,ci)=>`<div class="sw ${ci===sel?'sel':''}" style="background:linear-gradient(140deg,${c.top},${c.bot})" onclick="pickColor(${ci})"></div>`).join('');
+  sw += `<label class="sw-custom">🎨<input type="color" value="${typeof p.color==='string'?p.color:'#38bdf8'}" onchange="pickCustom(this.value)"></label>`;
+  modal.innerHTML=`
+    <h3>Edit Pillar</h3>
+    <div class="mhint">One of the 8 supporting themes. Its tank fills automatically from its 8 actions.</div>
+    <div class="field"><label>Pillar name</label><input id="f_name" value="${attr(p.name)}" placeholder="e.g. Physical, Mindset, Craft, Relationships"></div>
+    <div class="field"><label>Description</label><textarea id="f_pdesc" placeholder="What this pillar means to you...">${esc(p.desc)}</textarea></div>
+    <div class="field"><label>Color (pick a preset or 🎨 for any custom shade)</label><div class="swatches" id="swatches">${sw}</div></div>
+    ${imageField(p.img)}
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="savePillar(${i})">Save</button>
+    </div>`;
+  scrim.classList.add('open'); setTimeout(()=>document.getElementById('f_name').focus(),200);
+}
+let _pickColor=null;
+function pickColor(ci){ _pickColor=ci; document.querySelectorAll('#swatches .sw').forEach((s,idx)=>s.classList.toggle('sel',idx===ci)); }
+function pickCustom(hex){ _pickColor=hex; document.querySelectorAll('#swatches .sw').forEach(s=>s.classList.remove('sel')); }
+function savePillar(i){ const p=state.pillars[i]; p.name=val('f_name'); p.desc=val('f_pdesc'); if(_pickColor!==null)p.color=_pickColor; p.img=_img||''; _pickColor=null; closeModal(); render(); }
+
+function openAction(pi,ai){
+  const a=state.pillars[pi].actions[ai];
+  _aColor = (a.color===undefined?null:a.color); _img = a.img || null;
+  let sw=`<div class="sw ${a.color==null?'sel':''}" style="background:linear-gradient(140deg,#2b3160,#1a1f44)" title="Inherit pillar color" onclick="pickAColor('inherit')"></div>`;
+  sw += COLORS.map((c,ci)=>`<div class="sw ${a.color===ci?'sel':''}" style="background:linear-gradient(140deg,${c.top},${c.bot})" onclick="pickAColor(${ci})"></div>`).join('');
+  sw += `<label class="sw-custom">🎨<input type="color" value="${typeof a.color==='string'?a.color:'#38bdf8'}" onchange="pickAColor(this.value)"></label>`;
+  modal.innerHTML=`
+    <h3>Action Item</h3>
+    <div class="mhint">A concrete, repeatable action. Set a monthly point goal — points = completions.</div>
+    <div class="field"><label>Action title</label><input id="f_atitle" value="${attr(a.title)}" placeholder="e.g. Morning gym session"></div>
+    <div class="field"><label>Notes / how-to</label><textarea id="f_adesc" placeholder="Details, reminders, what 'done' means...">${esc(a.desc)}</textarea></div>
+    <div class="field"><label>Monthly point goal</label>
+      <input id="f_agoal" type="number" min="0" value="${a.goal}" inputmode="numeric">
+      <div class="goal-quick">
+        <button onclick="qg(10)">10</button><button onclick="qg(15)">15</button>
+        <button onclick="qg(20)">20</button><button onclick="qg(30)">30 (daily)</button>
+        <button onclick="qg(50)">50</button>
+      </div>
+    </div>
+    <div class="field"><label>Box color (first = inherit pillar · 🎨 = custom)</label><div class="swatches" id="aswatches">${sw}</div></div>
+    ${imageField(a.img)}
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveAction(${pi},${ai})">Save</button>
+    </div>`;
+  scrim.classList.add('open'); setTimeout(()=>document.getElementById('f_atitle').focus(),200);
+}
+function qg(n){ document.getElementById('f_agoal').value=n; }
+function pickAColor(v){
+  _aColor = (v==='inherit') ? null : v;
+  const sws=document.querySelectorAll('#aswatches .sw');
+  sws.forEach(s=>s.classList.remove('sel'));
+  if(v==='inherit') sws[0].classList.add('sel');
+  else if(typeof v==='number' && sws[v+1]) sws[v+1].classList.add('sel');
+}
+function saveAction(pi,ai){
+  const a=state.pillars[pi].actions[ai];
+  a.title=val('f_atitle'); a.desc=val('f_adesc'); a.goal=Math.max(0,parseInt(val('f_agoal'))||0);
+  a.color=_aColor; a.img=_img||''; closeModal(); render();
+}
+
+/* ============ MONTH / DATA TOOLS ============ */
+function newMonth(){
+  if(!confirm('Archive “'+state.month+'” and start fresh?\nYour tanks reset to empty; the month is saved to History.')) return;
+  state.archive.push({month:state.month, pct:Math.round(coreFill()*100), points:corePointsTotal()});
+  state.pillars.forEach(p=>p.actions.forEach(a=>a.points=0));
+  state.month=currentMonthKey();
+  drill=null; render(); toast('🌙 New month started — flow on.');
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download='harada-flow-backup.json'; a.click(); URL.revokeObjectURL(url);
+  toast('⬇️ Backup downloaded');
+}
+function importData(e){
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const s=JSON.parse(r.result); if(s&&s.pillars){ state=s; drill=null; render(); toast('⬆️ Imported'); } else alert('Not a valid Harada Flow file.'); }catch(err){ alert('Could not read file.'); } };
+  r.readAsText(file); e.target.value='';
+}
+function resetAll(){
+  if(!confirm('Erase your entire chart and history? This cannot be undone.')) return;
+  if(!confirm('Really sure? Consider exporting a backup first.')) return;
+  state=blankChart(); drill=null; render(); toast('Cleared.');
+}
+function loadExample(){
+  if(state.coreGoal && !confirm('Replace your current chart with the example?')) return;
+  state = ohtaniExample(); drill=null; render(); toast('✨ Example chart loaded');
+}
+
+/* ============ TABS ============ */
+function switchTab(tab){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+/* ============ HELPERS ============ */
+function esc(s){ return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function attr(s){ return (s||'').replace(/"/g,'&quot;'); }
+function val(id){ return document.getElementById(id).value.trim(); }
+function short(s,n){ s=s||''; return s.length>n? s.slice(0,n-1)+'…':s; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ============ EXAMPLE (Ohtani's real 2010 chart, abbreviated) ============ */
+function ohtaniExample(){
+  const P=(name,color,acts)=>({name,desc:'',color,actions:acts.map(t=>({title:t,desc:'',goal:20,points:Math.floor(0)}))});
+  const c=blankChart();
+  c.coreGoal='Be the #1 draft pick of 8 pro teams';
+  c.coreDesc='A pro athlete’s real high-school goal grid — a template to learn from.';
+  c.pillars=[
+    P('Body',0,['Maintain weight','Flexibility','Stamina','Build strength','Core stability','Nutrition (7 scoops)','Frame & posture','Mobility']),
+    P('Control',1,['Don’t over-tense','Release point','Lower-body lead','Stable axis','Mental control','Open front side','Rhythm','Finish']),
+    P('Pitching',2,['Increase spin','Arm angle','Down-tilt break','Stride consistency','Fastball command','Slider','Curve','Forkball']),
+    P('Speed 160km/h',3,['Trunk strength','Stronger trunk','Range of motion','Pitch sequencing','Increase RPM','Lower-half drive','Lead with hips','Release timing']),
+    P('Mentality',4,['Don’t get rattled','No highs/lows','Read the moment','Win mindset','Care for teammates','Compassion','Sensitivity','Trust']),
+    P('Humanity',5,['Gratitude','Manners','Be trusted','Persistence','Loved by people','Sincerity','Continuity','Plan ahead']),
+    P('Luck',6,['Greetings','Pick up trash','Clean dugout','Respect umpires','Positive thinking','Read books','Care for gear','Be supportive']),
+    P('Off the field',7,['Sleep well','Hydration','Routine','Study film','Recovery','Stretch nightly','Journal','Visualize']),
+  ];
+  return c;
+}
+
+/* ============ IMAGE UPLOAD (vision board) ============ */
+let _img=null, _aColor=null;
+function imageField(current){
+  return `<div class="field"><label>Vision image (optional)</label>
+    <div class="imgrow">
+      <div class="imgprev" id="imgprev" style="${current?`background-image:url(${current})`:''}">${current?'':'No image'}</div>
+      <div class="imgbtns">
+        <button type="button" class="imbtn" onclick="document.getElementById('imgfile').click()">Upload</button>
+        <button type="button" class="imbtn" onclick="clearImg()">Remove</button>
+      </div>
+    </div>
+    <input type="file" id="imgfile" accept="image/*" style="display:none" onchange="onImg(event)">
+  </div>`;
+}
+function onImg(e){
+  const f=e.target.files[0]; if(!f) return;
+  resizeImg(f, dataUrl=>{
+    _img=dataUrl;
+    const pv=document.getElementById('imgprev');
+    if(pv){ pv.style.backgroundImage=`url(${dataUrl})`; pv.textContent=''; }
+  });
+  e.target.value='';
+}
+function clearImg(){
+  _img=null;
+  const pv=document.getElementById('imgprev');
+  if(pv){ pv.style.backgroundImage=''; pv.textContent='No image'; }
+}
+function resizeImg(file, cb){
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=820; let w=img.width, h=img.height;
+      if(w>h && w>max){ h=Math.round(h*max/w); w=max; }
+      else if(h>=w && h>max){ w=Math.round(w*max/h); h=max; }
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      try{ cb(cv.toDataURL('image/jpeg',0.8)); }catch(err){ cb(rd.result); }
+    };
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+
+/* gentle flowing-water surface shape (replaces the spinning effect) */
+function setupWave(){
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='14' viewBox='0 0 100 14' preserveAspectRatio='none'><path d='M0,7C15,0,35,0,50,7C65,14,85,14,100,7L100,14L0,14Z' fill='black'/></svg>";
+  document.documentElement.style.setProperty('--wave', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
+
+/* boot */
+setupWave();
+render();
+
+/* PWA: offline + installable */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+let _deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _deferredInstall=e; showInstall(); });
+function showInstall(){
+  if(document.getElementById('installBtn')) return;
+  const b=document.createElement('button');
+  b.id='installBtn'; b.textContent='⬇️ Install Tideline as an app';
+  b.style.cssText='position:fixed;bottom:18px;right:18px;z-index:90;background:linear-gradient(135deg,#22d3ee,#6366f1);color:#fff;border:0;border-radius:13px;padding:12px 18px;font-size:13.5px;font-weight:650;font-family:inherit;cursor:pointer;box-shadow:0 10px 30px -6px rgba(99,102,241,.8);';
+  b.onclick=async()=>{ if(_deferredInstall){ _deferredInstall.prompt(); await _deferredInstall.userChoice; _deferredInstall=null; b.remove(); } };
+  document.body.appendChild(b);
+}
+window.addEventListener('appinstalled',()=>{ const b=document.getElementById('installBtn'); if(b)b.remove(); });
+</script>
+</body>
+</html>
